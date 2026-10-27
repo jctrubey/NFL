@@ -1,0 +1,115 @@
+from rest_framework import viewsets, filters
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from .models import (
+    Player,
+    PlayerType,
+    PhysicalMeasurement,
+    CombineMetric,
+    PassingStat,
+    RushingStat,
+    ReceivingStat,
+    DefensiveStat,
+)
+from .serializers import (
+    PlayerListSerializer,
+    PlayerDetailSerializer,
+    PhysicalMeasurementSerializer,
+    CombineMetricSerializer,
+    PassingStatSerializer,
+    RushingStatSerializer,
+    ReceivingStatSerializer,
+    DefensiveStatSerializer,
+)
+
+
+class PlayerViewSet(viewsets.ModelViewSet):
+    """
+    API endpoint for viewing and editing players (college prospects and NFL players).
+    Supports filtering by type, position, team, and draft year.
+    """
+    queryset = Player.objects.select_related(
+        'measurements',
+        'combine_metrics'
+    ).prefetch_related(
+        'passingstat_set',
+        'rushingstat_set',
+        'receivingstat_set',
+        'defensivestat_set'
+    ).all()
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ['first_name', 'last_name', 'college', 'nfl_team']
+    ordering_fields = ['last_name', 'draft_year', 'draft_pick']
+
+    def get_serializer_class(self):
+        if self.action == 'retrieve':
+            return PlayerDetailSerializer
+        return PlayerListSerializer
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        player_type = self.request.query_params.get('player_type')
+        position = self.request.query_params.get('position')
+        draft_year = self.request.query_params.get('draft_year')
+        team = self.request.query_params.get('team')
+
+        if player_type:
+            qs = qs.filter(player_type=player_type.upper())
+        if position:
+            qs = qs.filter(position=position.upper())
+        if draft_year:
+            qs = qs.filter(draft_year=draft_year)
+        if team:
+            qs = qs.filter(nfl_team__iexact=team)
+
+        return qs
+
+    @action(detail=False, methods=['get'])
+    def prospects(self, request):
+        """Convenience endpoint returning only college prospects."""
+        prospects = self.get_queryset().filter(player_type=PlayerType.COLLEGE_PROSPECT)
+        page = self.paginate_queryset(prospects)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+        serializer = self.get_serializer(prospects, many=True)
+        return Response(serializer.data)
+
+    @action(detail=False, methods=['get'])
+    def nfl_players(self, request):
+        """Convenience endpoint returning only active NFL players."""
+        nfl_players = self.get_queryset().filter(player_type=PlayerType.NFL_PLAYER)
+        page = self.paginate_queryset(nfl_players)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+        serializer = self.get_serializer(nfl_players, many=True)
+        return Response(serializer.data)
+
+
+class CombineMetricViewSet(viewsets.ReadOnlyModelViewSet):
+    """API endpoint for querying combine/athletic testing metrics for D3 charts."""
+    queryset = CombineMetric.objects.select_related('player').all()
+    serializer_class = CombineMetricSerializer
+    filter_backends = [filters.OrderingFilter]
+    ordering_fields = ['forty_yard_dash', 'ras_score', 'vertical_jump_inches', 'broad_jump_inches']
+
+
+class PassingStatViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = PassingStat.objects.select_related('player').all()
+    serializer_class = PassingStatSerializer
+
+
+class RushingStatViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = RushingStat.objects.select_related('player').all()
+    serializer_class = RushingStatSerializer
+
+
+class ReceivingStatViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = ReceivingStat.objects.select_related('player').all()
+    serializer_class = ReceivingStatSerializer
+
+
+class DefensiveStatViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = DefensiveStat.objects.select_related('player').all()
+    serializer_class = DefensiveStatSerializer
