@@ -34,7 +34,7 @@ class Migration(migrations.Migration):
             ],
             options={
                 'ordering': ['last_name', 'first_name'],
-                'indexes': [models.Index(fields=['player_type', 'position'], name='prospects_p_player__a199fe_idx'), models.Index(fields=['draft_year'], name='prospects_p_draft_y_563caa_idx')],
+                'indexes': [models.Index(fields=['player_type', 'position'], name='players_p_player__a199fe_idx'), models.Index(fields=['draft_year'], name='players_p_draft_y_563caa_idx')],
             },
         ),
         migrations.CreateModel(
@@ -46,7 +46,7 @@ class Migration(migrations.Migration):
                 ('arm_length_inches', models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
                 ('hand_size_inches', models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
                 ('wingspan_inches', models.DecimalField(blank=True, decimal_places=2, max_digits=5, null=True)),
-                ('player', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='measurements', to='prospects.player')),
+                ('player', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='measurements', to='players.player')),
             ],
         ),
         migrations.CreateModel(
@@ -61,7 +61,7 @@ class Migration(migrations.Migration):
                 ('broad_jump_inches', models.PositiveSmallIntegerField(blank=True, help_text='Broad jump in inches (e.g. 124 for 10\'4")', null=True)),
                 ('bench_press_reps', models.PositiveSmallIntegerField(blank=True, help_text='Number of 225-lb reps', null=True)),
                 ('ras_score', models.DecimalField(blank=True, decimal_places=2, help_text='Relative Athletic Score (0.00 to 10.00)', max_digits=4, null=True)),
-                ('player', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='combine_metrics', to='prospects.player')),
+                ('player', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='combine_metrics', to='players.player')),
             ],
         ),
         migrations.CreateModel(
@@ -81,7 +81,7 @@ class Migration(migrations.Migration):
                 ('sacks_taken', models.PositiveSmallIntegerField(default=0)),
                 ('sack_yards_lost', models.PositiveIntegerField(default=0)),
                 ('passer_rating', models.DecimalField(blank=True, decimal_places=1, max_digits=5, null=True)),
-                ('player', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='prospects.player')),
+                ('player', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='players.player')),
             ],
             options={
                 'ordering': ['-season'],
@@ -109,7 +109,7 @@ class Migration(migrations.Migration):
                 ('pass_breakups', models.PositiveSmallIntegerField(default=0)),
                 ('forced_fumbles', models.PositiveSmallIntegerField(default=0)),
                 ('fumble_recoveries', models.PositiveSmallIntegerField(default=0)),
-                ('player', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='prospects.player')),
+                ('player', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='players.player')),
             ],
             options={
                 'ordering': ['-season'],
@@ -132,7 +132,7 @@ class Migration(migrations.Migration):
                 ('yards_after_catch', models.IntegerField(default=0, help_text='YAC metric for advanced visualizations')),
                 ('drops', models.PositiveSmallIntegerField(default=0)),
                 ('longest_reception', models.IntegerField(default=0)),
-                ('player', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='prospects.player')),
+                ('player', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='players.player')),
             ],
             options={
                 'ordering': ['-season'],
@@ -155,7 +155,7 @@ class Migration(migrations.Migration):
                 ('broken_tackles', models.PositiveSmallIntegerField(default=0)),
                 ('fumbles_lost', models.PositiveSmallIntegerField(default=0)),
                 ('longest_rush', models.IntegerField(default=0)),
-                ('player', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='prospects.player')),
+                ('player', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='players.player')),
             ],
             options={
                 'ordering': ['-season'],

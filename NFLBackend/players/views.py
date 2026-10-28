@@ -30,7 +30,9 @@ class PlayerViewSet(viewsets.ModelViewSet):
     """
     queryset = Player.objects.select_related(
         'measurements',
-        'combine_metrics'
+        'combine_metrics',
+        'college',
+        'nfl_team'
     ).prefetch_related(
         'passingstat_set',
         'rushingstat_set',
@@ -38,7 +40,15 @@ class PlayerViewSet(viewsets.ModelViewSet):
         'defensivestat_set'
     ).all()
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ['first_name', 'last_name', 'college', 'nfl_team']
+    search_fields = [
+        'first_name',
+        'last_name',
+        'college__name',
+        'college__abbreviation',
+        'nfl_team__abbreviation',
+        'nfl_team__name',
+        'nfl_team__city'
+    ]
     ordering_fields = ['last_name', 'draft_year', 'draft_pick']
 
     def get_serializer_class(self):
@@ -60,7 +70,7 @@ class PlayerViewSet(viewsets.ModelViewSet):
         if draft_year:
             qs = qs.filter(draft_year=draft_year)
         if team:
-            qs = qs.filter(nfl_team__iexact=team)
+            qs = qs.filter(nfl_team__abbreviation__iexact=team)
 
         return qs
 

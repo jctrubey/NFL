@@ -55,7 +55,15 @@ class PlayerAdmin(admin.ModelAdmin):
         'draft_pick'
     )
     list_filter = ('player_type', 'position', 'draft_year', 'nfl_team')
-    search_fields = ('first_name', 'last_name', 'college', 'nfl_team')
+    search_fields = (
+        'first_name',
+        'last_name',
+        'college__name',
+        'college__abbreviation',
+        'nfl_team__name',
+        'nfl_team__abbreviation',
+        'nfl_team__city'
+    )
     inlines = [
         PhysicalMeasurementInline,
         CombineMetricInline,

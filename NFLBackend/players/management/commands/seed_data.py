@@ -1,6 +1,7 @@
 import datetime
 from django.core.management.base import BaseCommand
-from prospects.models import (
+from teams.models import NFLTeam, College
+from players.models import (
     Player,
     Position,
     PlayerType,
@@ -13,13 +14,101 @@ from prospects.models import (
     DefensiveStat,
 )
 
+NFL_TEAMS_DATA = [
+    # AFC East
+    ('BUF', 'Buffalo', 'Bills', 'AFC', 'AFC East', '#00338D', '#C60C30'),
+    ('MIA', 'Miami', 'Dolphins', 'AFC', 'AFC East', '#008E97', '#FC4C02'),
+    ('NE', 'New England', 'Patriots', 'AFC', 'AFC East', '#002244', '#C60C30'),
+    ('NYJ', 'New York', 'Jets', 'AFC', 'AFC East', '#125740', '#000000'),
+    # AFC North
+    ('BAL', 'Baltimore', 'Ravens', 'AFC', 'AFC North', '#241773', '#000000'),
+    ('CIN', 'Cincinnati', 'Bengals', 'AFC', 'AFC North', '#FB4F14', '#000000'),
+    ('CLE', 'Cleveland', 'Browns', 'AFC', 'AFC North', '#311D00', '#FF3C00'),
+    ('PIT', 'Pittsburgh', 'Steelers', 'AFC', 'AFC North', '#FFB612', '#101820'),
+    # AFC South
+    ('HOU', 'Houston', 'Texans', 'AFC', 'AFC South', '#03202F', '#A71930'),
+    ('IND', 'Indianapolis', 'Colts', 'AFC', 'AFC South', '#002C5F', '#A2AAAD'),
+    ('JAX', 'Jacksonville', 'Jaguars', 'AFC', 'AFC South', '#006778', '#D7A22A'),
+    ('TEN', 'Tennessee', 'Titans', 'AFC', 'AFC South', '#0C2340', '#4B92DB'),
+    # AFC West
+    ('DEN', 'Denver', 'Broncos', 'AFC', 'AFC West', '#FB4F14', '#002244'),
+    ('KC', 'Kansas City', 'Chiefs', 'AFC', 'AFC West', '#E31837', '#FFB81C'),
+    ('LV', 'Las Vegas', 'Raiders', 'AFC', 'AFC West', '#000000', '#A5ACAF'),
+    ('LAC', 'Los Angeles', 'Chargers', 'AFC', 'AFC West', '#0080C6', '#FFC20E'),
+    # NFC East
+    ('DAL', 'Dallas', 'Cowboys', 'NFC', 'NFC East', '#003594', '#041E42'),
+    ('NYG', 'New York', 'Giants', 'NFC', 'NFC East', '#0B2265', '#A71930'),
+    ('PHI', 'Philadelphia', 'Eagles', 'NFC', 'NFC East', '#004C54', '#A5ACAF'),
+    ('WAS', 'Washington', 'Commanders', 'NFC', 'NFC East', '#5A1414', '#FFB612'),
+    # NFC North
+    ('CHI', 'Chicago', 'Bears', 'NFC', 'NFC North', '#0B162A', '#C83803'),
+    ('DET', 'Detroit', 'Lions', 'NFC', 'NFC North', '#0076B6', '#B0B7BC'),
+    ('GB', 'Green Bay', 'Packers', 'NFC', 'NFC North', '#203731', '#FFB612'),
+    ('MIN', 'Minnesota', 'Vikings', 'NFC', 'NFC North', '#4F2683', '#FFC62F'),
+    # NFC South
+    ('ATL', 'Atlanta', 'Falcons', 'NFC', 'NFC South', '#A71930', '#000000'),
+    ('CAR', 'Carolina', 'Panthers', 'NFC', 'NFC South', '#0085CA', '#101820'),
+    ('NO', 'New Orleans', 'Saints', 'NFC', 'NFC South', '#D3BC8D', '#101820'),
+    ('TB', 'Tampa Bay', 'Buccaneers', 'NFC', 'NFC South', '#D50A0A', '#0A0A08'),
+    # NFC West
+    ('ARI', 'Arizona', 'Cardinals', 'NFC', 'NFC West', '#97233F', '#000000'),
+    ('LAR', 'Los Angeles', 'Rams', 'NFC', 'NFC West', '#003594', '#FFA300'),
+    ('SF', 'San Francisco', '49ers', 'NFC', 'NFC West', '#AA0000', '#B3995D'),
+    ('SEA', 'Seattle', 'Seahawks', 'NFC', 'NFC West', '#002244', '#69BE28'),
+]
+
+COLLEGES_DATA = [
+    ('Colorado', 'CU', 'Buffaloes', 'Big 12', '#CFB87C', '#000000'),
+    ('USC', 'USC', 'Trojans', 'Big Ten', '#990000', '#FFC72C'),
+    ('Boise State', 'BSU', 'Broncos', 'Mountain West', '#0033A0', '#D64309'),
+    ('Penn State', 'PSU', 'Nittany Lions', 'Big Ten', '#041E42', '#FFFFFF'),
+    ('LSU', 'LSU', 'Tigers', 'SEC', '#461D7C', '#FDD023'),
+    ('Ohio State', 'OSU', 'Buckeyes', 'Big Ten', '#BB0000', '#666666'),
+    ('Alabama', 'BAMA', 'Crimson Tide', 'SEC', '#9E1B32', '#FFFFFF'),
+    ('Georgia', 'UGA', 'Bulldogs', 'SEC', '#BA0C2F', '#000000'),
+    ('Texas', 'TEX', 'Longhorns', 'SEC', '#BF5700', '#FFFFFF'),
+    ('Michigan', 'MICH', 'Wolverines', 'Big Ten', '#00274C', '#FFCB05'),
+    ('Notre Dame', 'ND', 'Fighting Irish', 'Independent', '#0C2340', '#C99700'),
+    ('Oregon', 'ORE', 'Ducks', 'Big Ten', '#154733', '#FEE123'),
+]
+
 
 class Command(BaseCommand):
-    help = 'Seeds database with realistic NFL players and college draft prospects'
+    help = 'Seeds database with NFL teams, colleges, and realistic players/stats'
 
     def handle(self, *args, **options):
-        self.stdout.write("Seeding sample player and stats data...")
-        # Clear existing sample data
+        self.stdout.write("Seeding NFL teams...")
+        teams_map = {}
+        for abbr, city, name, conf, div, p_col, s_col in NFL_TEAMS_DATA:
+            team, _ = NFLTeam.objects.update_or_create(
+                abbreviation=abbr,
+                defaults={
+                    'city': city,
+                    'name': name,
+                    'conference': conf,
+                    'division': div,
+                    'primary_color': p_col,
+                    'secondary_color': s_col,
+                }
+            )
+            teams_map[abbr] = team
+
+        self.stdout.write("Seeding Colleges...")
+        colleges_map = {}
+        for name, abbr, mascot, conf, p_col, s_col in COLLEGES_DATA:
+            college, _ = College.objects.update_or_create(
+                name=name,
+                defaults={
+                    'abbreviation': abbr,
+                    'mascot': mascot,
+                    'conference': conf,
+                    'primary_color': p_col,
+                    'secondary_color': s_col,
+                }
+            )
+            colleges_map[name] = college
+
+        self.stdout.write("Seeding sample players and stats...")
         Player.objects.all().delete()
 
         # 1. Travis Hunter (Two-way College Prospect - CB/WR)
@@ -28,8 +117,8 @@ class Command(BaseCommand):
             last_name='Hunter',
             position=Position.CB,
             player_type=PlayerType.COLLEGE_PROSPECT,
-            college='Colorado',
-            nfl_team='',
+            college=colleges_map.get('Colorado'),
+            nfl_team=None,
             jersey_number=12,
             birth_date=datetime.date(2003, 5, 18),
             draft_year=2025,
@@ -97,8 +186,8 @@ class Command(BaseCommand):
             last_name='Sanders',
             position=Position.QB,
             player_type=PlayerType.COLLEGE_PROSPECT,
-            college='Colorado',
-            nfl_team='',
+            college=colleges_map.get('Colorado'),
+            nfl_team=None,
             jersey_number=2,
             birth_date=datetime.date(2002, 2, 7),
             draft_year=2025,
@@ -162,8 +251,8 @@ class Command(BaseCommand):
             last_name='Jeanty',
             position=Position.RB,
             player_type=PlayerType.COLLEGE_PROSPECT,
-            college='Boise State',
-            nfl_team='',
+            college=colleges_map.get('Boise State'),
+            nfl_team=None,
             jersey_number=2,
             birth_date=datetime.date(2003, 12, 2),
             draft_year=2025,
@@ -226,8 +315,8 @@ class Command(BaseCommand):
             last_name='Williams',
             position=Position.QB,
             player_type=PlayerType.NFL_PLAYER,
-            college='USC',
-            nfl_team='CHI',
+            college=colleges_map.get('USC'),
+            nfl_team=teams_map.get('CHI'),
             jersey_number=18,
             birth_date=datetime.date(2001, 11, 18),
             draft_year=2024,
@@ -255,7 +344,6 @@ class Command(BaseCommand):
             bench_press_reps=20,
             ras_score=8.95
         )
-        # College Season (2023)
         PassingStat.objects.create(
             player=cw,
             season=2023,
@@ -272,7 +360,6 @@ class Command(BaseCommand):
             sack_yards_lost=205,
             passer_rating=170.1
         )
-        # NFL Rookie Season (2024)
         PassingStat.objects.create(
             player=cw,
             season=2024,
@@ -311,8 +398,8 @@ class Command(BaseCommand):
             last_name='Jefferson',
             position=Position.WR,
             player_type=PlayerType.NFL_PLAYER,
-            college='LSU',
-            nfl_team='MIN',
+            college=colleges_map.get('LSU'),
+            nfl_team=teams_map.get('MIN'),
             jersey_number=18,
             birth_date=datetime.date(1999, 6, 16),
             draft_year=2020,
@@ -356,14 +443,14 @@ class Command(BaseCommand):
             longest_reception=97
         )
 
-        # 6. Micah Parsons (Active NFL Player - EDGE/LB)
+        # 6. Micah Parsons (Active NFL Player - EDGE)
         mp = Player.objects.create(
             first_name='Micah',
             last_name='Parsons',
             position=Position.EDGE,
             player_type=PlayerType.NFL_PLAYER,
-            college='Penn State',
-            nfl_team='DAL',
+            college=colleges_map.get('Penn State'),
+            nfl_team=teams_map.get('DAL'),
             jersey_number=11,
             birth_date=datetime.date(1999, 5, 26),
             draft_year=2021,
@@ -412,5 +499,4 @@ class Command(BaseCommand):
             fumble_recoveries=1
         )
 
-        self.stdout.write(self.style.SUCCESS("Successfully seeded sample NFL players and prospects!"))
-
+        self.stdout.write(self.style.SUCCESS("Successfully seeded NFL teams, colleges, and players!"))

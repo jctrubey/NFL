@@ -145,8 +145,13 @@ class DefensiveStatSerializer(serializers.ModelSerializer):
 class PlayerListSerializer(serializers.ModelSerializer):
     """
     Lightweight serializer for fast table rendering and player search.
+    Outputs abbreviated team and college identifiers for compact display.
     """
     full_name = serializers.ReadOnlyField()
+    college = serializers.SerializerMethodField()
+    college_full = serializers.SerializerMethodField()
+    nfl_team = serializers.SerializerMethodField()
+    nfl_team_full = serializers.SerializerMethodField()
     measurements = PhysicalMeasurementSerializer(read_only=True)
     combine_metrics = CombineMetricSerializer(read_only=True)
 
@@ -160,7 +165,9 @@ class PlayerListSerializer(serializers.ModelSerializer):
             'position',
             'player_type',
             'college',
+            'college_full',
             'nfl_team',
+            'nfl_team_full',
             'jersey_number',
             'draft_year',
             'draft_round',
@@ -171,12 +178,28 @@ class PlayerListSerializer(serializers.ModelSerializer):
             'combine_metrics',
         ]
 
+    def get_college(self, obj):
+        return obj.college.display_abbreviation if obj.college else ''
+
+    def get_college_full(self, obj):
+        return obj.college.full_name if obj.college else ''
+
+    def get_nfl_team(self, obj):
+        return obj.nfl_team.abbreviation if obj.nfl_team else ''
+
+    def get_nfl_team_full(self, obj):
+        return obj.nfl_team.full_name if obj.nfl_team else ''
+
 
 class PlayerDetailSerializer(serializers.ModelSerializer):
     """
     Comprehensive serializer for detailed player profile pages and D3 visualizations.
     """
     full_name = serializers.ReadOnlyField()
+    college = serializers.SerializerMethodField()
+    college_full = serializers.SerializerMethodField()
+    nfl_team = serializers.SerializerMethodField()
+    nfl_team_full = serializers.SerializerMethodField()
     measurements = PhysicalMeasurementSerializer(read_only=True)
     combine_metrics = CombineMetricSerializer(read_only=True)
     passing_stats = PassingStatSerializer(source='passingstat_set', many=True, read_only=True)
@@ -194,7 +217,9 @@ class PlayerDetailSerializer(serializers.ModelSerializer):
             'position',
             'player_type',
             'college',
+            'college_full',
             'nfl_team',
+            'nfl_team_full',
             'jersey_number',
             'birth_date',
             'draft_year',
@@ -209,4 +234,16 @@ class PlayerDetailSerializer(serializers.ModelSerializer):
             'receiving_stats',
             'defensive_stats',
         ]
+
+    def get_college(self, obj):
+        return obj.college.display_abbreviation if obj.college else ''
+
+    def get_college_full(self, obj):
+        return obj.college.full_name if obj.college else ''
+
+    def get_nfl_team(self, obj):
+        return obj.nfl_team.abbreviation if obj.nfl_team else ''
+
+    def get_nfl_team_full(self, obj):
+        return obj.nfl_team.full_name if obj.nfl_team else ''
 

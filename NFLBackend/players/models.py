@@ -48,8 +48,22 @@ class Player(models.Model):
         default=PlayerType.COLLEGE_PROSPECT,
         db_index=True
     )
-    college = models.CharField(max_length=100, blank=True)
-    nfl_team = models.CharField(max_length=10, blank=True, help_text="e.g. CHI, KC, PHI, or empty if prospect")
+    college = models.ForeignKey(
+        'teams.College',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='players',
+        help_text="College program / alma mater"
+    )
+    nfl_team = models.ForeignKey(
+        'teams.NFLTeam',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='players',
+        help_text="Associated NFL franchise"
+    )
     jersey_number = models.PositiveSmallIntegerField(null=True, blank=True)
     birth_date = models.DateField(null=True, blank=True)
     
