@@ -8,4 +8,8 @@ export default defineConfig({
     vue(),
     tailwindcss(),
   ],
+  server: {
+    host: true, // Listen on all network interfaces (IPv4 and IPv6)
+    port: 5173,
+  },
 })

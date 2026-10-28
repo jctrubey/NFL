@@ -185,10 +185,18 @@ class PlayerListSerializer(serializers.ModelSerializer):
         return obj.college.full_name if obj.college else ''
 
     def get_nfl_team(self, obj):
-        return obj.nfl_team.abbreviation if obj.nfl_team else ''
+        if obj.nfl_team:
+            return obj.nfl_team.abbreviation
+        if obj.player_type == 'FREE_AGENT':
+            return 'FA'
+        return ''
 
     def get_nfl_team_full(self, obj):
-        return obj.nfl_team.full_name if obj.nfl_team else ''
+        if obj.nfl_team:
+            return obj.nfl_team.full_name
+        if obj.player_type == 'FREE_AGENT':
+            return 'Free Agent'
+        return ''
 
 
 class PlayerDetailSerializer(serializers.ModelSerializer):
@@ -242,8 +250,16 @@ class PlayerDetailSerializer(serializers.ModelSerializer):
         return obj.college.full_name if obj.college else ''
 
     def get_nfl_team(self, obj):
-        return obj.nfl_team.abbreviation if obj.nfl_team else ''
+        if obj.nfl_team:
+            return obj.nfl_team.abbreviation
+        if obj.player_type == 'FREE_AGENT':
+            return 'FA'
+        return ''
 
     def get_nfl_team_full(self, obj):
-        return obj.nfl_team.full_name if obj.nfl_team else ''
+        if obj.nfl_team:
+            return obj.nfl_team.full_name
+        if obj.player_type == 'FREE_AGENT':
+            return 'Free Agent'
+        return ''
 

@@ -8,23 +8,23 @@
           <!-- Left: Brand & Nav Links -->
           <div class="flex items-center gap-8">
             <!-- Brand -->
-            <div class="flex items-center gap-2 font-bold text-lg tracking-tight select-none cursor-pointer">
+            <router-link to="/" class="flex items-center gap-2 font-bold text-lg tracking-tight select-none cursor-pointer">
               <span class="text-2xl">🏈</span>
               <span class="bg-gradient-to-r from-sky-400 to-blue-200 bg-clip-text text-transparent">
                 NFL Draft & Analytics
               </span>
-            </div>
+            </router-link>
 
             <!-- Nav Links -->
             <nav class="hidden md:flex items-center gap-2">
               <!-- 1. Players & Prospects -->
-              <a 
-                href="#" 
-                class="px-3 py-2 rounded-md text-sm font-semibold text-sky-400 bg-slate-800/80 hover:text-sky-300 transition-colors"
-                @click.prevent
+              <router-link 
+                to="/players" 
+                class="px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
+                active-class="!text-sky-400 !bg-slate-800/80 !font-semibold"
               >
                 Players & Prospects
-              </a>
+              </router-link>
 
               <!-- 2. College Dropdown -->
               <div 
@@ -41,28 +41,49 @@
                   <span class="text-xs text-slate-400 group-hover:text-white group-hover:rotate-180 transition-transform duration-150">▾</span>
                 </button>
 
-                <!-- Dropdown Menu (pt-1 creates invisible bridge so hover never breaks) -->
+                <!-- Dropdown Menu -->
                 <div 
-                  class="absolute left-0 top-full pt-1.5 z-50 min-w-48"
+                  class="absolute left-0 top-full pt-1.5 z-50 min-w-52"
                   :class="activeDropdown === 'college' ? 'block' : 'hidden group-hover:block'"
                 >
                   <div class="rounded-lg bg-slate-800 border border-slate-700/80 shadow-2xl py-1.5 backdrop-blur-sm">
-                    <a 
-                      href="#" 
+                    <router-link 
+                      to="/college/players" 
                       class="flex items-center gap-2 px-4 py-2 text-sm text-slate-200 hover:bg-slate-700 hover:text-white transition-colors"
-                      @click.prevent
+                      active-class="!text-sky-400 !bg-slate-700/60 font-semibold"
+                      @click="closeAllDropdowns"
                     >
                       <span>🎓</span>
                       <span>College Players</span>
-                    </a>
-                    <a 
-                      href="#" 
+                    </router-link>
+                    <router-link 
+                      to="/college/teams" 
                       class="flex items-center gap-2 px-4 py-2 text-sm text-slate-200 hover:bg-slate-700 hover:text-white transition-colors"
-                      @click.prevent
+                      active-class="!text-sky-400 !bg-slate-700/60 font-semibold"
+                      @click="closeAllDropdowns"
                     >
                       <span>🏛️</span>
                       <span>College Teams</span>
-                    </a>
+                    </router-link>
+                    <router-link 
+                      to="/college/games" 
+                      class="flex items-center gap-2 px-4 py-2 text-sm text-slate-200 hover:bg-slate-700 hover:text-white transition-colors"
+                      active-class="!text-sky-400 !bg-slate-700/60 font-semibold"
+                      @click="closeAllDropdowns"
+                    >
+                      <span>🏟️</span>
+                      <span>College Games</span>
+                    </router-link>
+                    <div class="my-1.5 border-t border-slate-700/80"></div>
+                    <router-link 
+                      to="/college/visualizations" 
+                      class="flex items-center gap-2 px-4 py-2 text-sm text-slate-200 hover:bg-slate-700 hover:text-white transition-colors"
+                      active-class="!text-sky-400 !bg-slate-700/60 font-semibold"
+                      @click="closeAllDropdowns"
+                    >
+                      <span>📊</span>
+                      <span>Visualizations</span>
+                    </router-link>
                   </div>
                 </div>
               </div>
@@ -84,51 +105,72 @@
 
                 <!-- Dropdown Menu -->
                 <div 
-                  class="absolute left-0 top-full pt-1.5 z-50 min-w-52"
+                  class="absolute left-0 top-full pt-1.5 z-50 min-w-56"
                   :class="activeDropdown === 'nfl' ? 'block' : 'hidden group-hover:block'"
                 >
                   <div class="rounded-lg bg-slate-800 border border-slate-700/80 shadow-2xl py-1.5 backdrop-blur-sm">
-                    <a 
-                      href="#" 
+                    <router-link 
+                      to="/nfl/players" 
                       class="flex items-center gap-2 px-4 py-2 text-sm text-slate-200 hover:bg-slate-700 hover:text-white transition-colors"
-                      @click.prevent
+                      active-class="!text-sky-400 !bg-slate-700/60 font-semibold"
+                      @click="closeAllDropdowns"
                     >
                       <span>⚡</span>
                       <span>NFL Players & Free Agents</span>
-                    </a>
-                    <a 
-                      href="#" 
+                    </router-link>
+                    <router-link 
+                      to="/nfl/teams" 
                       class="flex items-center gap-2 px-4 py-2 text-sm text-slate-200 hover:bg-slate-700 hover:text-white transition-colors"
-                      @click.prevent
+                      active-class="!text-sky-400 !bg-slate-700/60 font-semibold"
+                      @click="closeAllDropdowns"
                     >
                       <span>🛡️</span>
                       <span>NFL Teams</span>
-                    </a>
-                    <div class="my-1.5 border-t border-slate-700/80"></div>
-                    <a 
-                      href="#" 
+                    </router-link>
+                    <router-link 
+                      to="/nfl/games" 
                       class="flex items-center gap-2 px-4 py-2 text-sm text-slate-200 hover:bg-slate-700 hover:text-white transition-colors"
-                      @click.prevent
+                      active-class="!text-sky-400 !bg-slate-700/60 font-semibold"
+                      @click="closeAllDropdowns"
+                    >
+                      <span>🏈</span>
+                      <span>NFL Games</span>
+                    </router-link>
+                    <div class="my-1.5 border-t border-slate-700/80"></div>
+                    <router-link 
+                      to="/nfl/finances" 
+                      class="flex items-center gap-2 px-4 py-2 text-sm text-slate-200 hover:bg-slate-700 hover:text-white transition-colors"
+                      active-class="!text-sky-400 !bg-slate-700/60 font-semibold"
+                      @click="closeAllDropdowns"
                     >
                       <span>💰</span>
                       <span>Finances & Salary Cap</span>
-                    </a>
+                    </router-link>
+                    <router-link 
+                      to="/nfl/visualizations" 
+                      class="flex items-center gap-2 px-4 py-2 text-sm text-slate-200 hover:bg-slate-700 hover:text-white transition-colors"
+                      active-class="!text-sky-400 !bg-slate-700/60 font-semibold"
+                      @click="closeAllDropdowns"
+                    >
+                      <span>📊</span>
+                      <span>Visualizations</span>
+                    </router-link>
                   </div>
                 </div>
               </div>
 
               <!-- 4. Mock Draft -->
-              <a 
-                href="#" 
+              <router-link 
+                to="/mock-draft" 
                 class="px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
-                @click.prevent
+                active-class="!text-sky-400 !bg-slate-800/80 !font-semibold"
               >
                 Mock Draft
-              </a>
+              </router-link>
             </nav>
           </div>
 
-          <!-- Right: Search Bar Placeholder & Login Button -->
+          <!-- Right: Search Bar Placeholder & Login Button (Untouched) -->
           <div class="flex items-center gap-3">
             <!-- Global Search Placeholder -->
             <div class="relative hidden sm:block">
@@ -143,34 +185,29 @@
               <span class="absolute right-2 top-1.5 text-[10px] bg-slate-700/80 text-slate-400 px-1.5 py-0.5 rounded border border-slate-600 font-mono select-none">/</span>
             </div>
 
-            <button 
-              type="button" 
+            <router-link 
+              to="/login"
               class="px-4 py-1.5 rounded-lg text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 shadow-sm hover:shadow transition-all duration-150 cursor-pointer"
-              @click.prevent
+              active-class="!bg-blue-700 ring-2 ring-blue-400/50"
             >
               Login
-            </button>
+            </router-link>
           </div>
 
         </div>
       </div>
     </header>
 
-    <!-- Main Content Area -->
+    <!-- Main Content Area: Renders the Active Route View -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <PlayerTable />
+      <router-view />
     </main>
   </div>
 </template>
 
 <script>
-import PlayerTable from './components/PlayerTable.vue'
-
 export default {
   name: 'App',
-  components: {
-    PlayerTable
-  },
   data() {
     return {
       activeDropdown: null
@@ -187,6 +224,9 @@ export default {
       if (this.activeDropdown === name) {
         this.activeDropdown = null
       }
+    },
+    closeAllDropdowns() {
+      this.activeDropdown = null
     }
   }
 }

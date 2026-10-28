@@ -62,9 +62,21 @@ class PlayerViewSet(viewsets.ModelViewSet):
         position = self.request.query_params.get('position')
         draft_year = self.request.query_params.get('draft_year')
         team = self.request.query_params.get('team')
+        is_free_agent = self.request.query_params.get('is_free_agent')
 
         if player_type:
-            qs = qs.filter(player_type=player_type.upper())
+            types = [t.strip().upper() for t in player_type.split(',')]
+            if 'NFL_PROS' in types:
+                types.remove('NFL_PROS')
+                types.extend([PlayerType.NFL_PLAYER, PlayerType.FREE_AGENT])
+            qs = qs.filter(player_type__in=types)
+
+        if is_free_agent is not None:
+            if is_free_agent.lower() in ['true', '1']:
+                qs = qs.filter(player_type=PlayerType.FREE_AGENT)
+            elif is_free_agent.lower() in ['false', '0']:
+                qs = qs.filter(player_type=PlayerType.NFL_PLAYER)
+
         if position:
             qs = qs.filter(position=position.upper())
         if draft_year:
@@ -87,8 +99,10 @@ class PlayerViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['get'])
     def nfl_players(self, request):
-        """Convenience endpoint returning only active NFL players."""
-        nfl_players = self.get_queryset().filter(player_type=PlayerType.NFL_PLAYER)
+        """Convenience endpoint returning active NFL players and free agents."""
+        nfl_players = self.get_queryset().filter(
+            player_type__in=[PlayerType.NFL_PLAYER, PlayerType.FREE_AGENT]
+        )
         page = self.paginate_queryset(nfl_players)
         if page is not None:
             serializer = self.get_serializer(page, many=True)
