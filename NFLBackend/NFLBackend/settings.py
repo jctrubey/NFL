@@ -41,6 +41,8 @@ INSTALLED_APPS = [
     'rest_framework',
     'teams',
     'players',
+    'games',
+    'articles',
 ]
 
 MIDDLEWARE = [

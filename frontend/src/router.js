@@ -22,6 +22,16 @@ const routes = [
     component: () => import('./views/CollegeTeamsView.vue')
   },
   {
+    path: '/college/teams/:id',
+    name: 'college-team-detail',
+    component: () => import('./views/CollegeTeamDetailView.vue')
+  },
+  {
+    path: '/college/teams/:id/finances',
+    name: 'college-team-finances',
+    component: () => import('./views/NFLFinancesView.vue')
+  },
+  {
     path: '/college/games',
     name: 'college-games',
     component: () => import('./views/CollegeGamesView.vue')
@@ -40,6 +50,16 @@ const routes = [
     path: '/nfl/teams',
     name: 'nfl-teams',
     component: () => import('./views/NFLTeamsView.vue')
+  },
+  {
+    path: '/nfl/teams/:id',
+    name: 'nfl-team-detail',
+    component: () => import('./views/NFLTeamDetailView.vue')
+  },
+  {
+    path: '/nfl/teams/:id/finances',
+    name: 'nfl-team-finances',
+    component: () => import('./views/NFLFinancesView.vue')
   },
   {
     path: '/nfl/games',

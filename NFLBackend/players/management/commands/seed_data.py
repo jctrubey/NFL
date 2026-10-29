@@ -1,6 +1,8 @@
 import datetime
 from django.core.management.base import BaseCommand
 from teams.models import NFLTeam, College
+from games.models import NFLGame, CollegeGame, GameStatus, NFLSeasonType, CollegeSeasonType
+from articles.models import Article
 from players.models import (
     Player,
     Position,
@@ -16,63 +18,69 @@ from players.models import (
 
 NFL_TEAMS_DATA = [
     # AFC East
-    ('BUF', 'Buffalo', 'Bills', 'AFC', 'AFC East', '#00338D', '#C60C30'),
-    ('MIA', 'Miami', 'Dolphins', 'AFC', 'AFC East', '#008E97', '#FC4C02'),
-    ('NE', 'New England', 'Patriots', 'AFC', 'AFC East', '#002244', '#C60C30'),
-    ('NYJ', 'New York', 'Jets', 'AFC', 'AFC East', '#125740', '#000000'),
+    ('BUF', 'Buffalo', 'Bills', 'AFC', 'AFC East', '#00338D', '#C60C30', 6, 2, 0),
+    ('MIA', 'Miami', 'Dolphins', 'AFC', 'AFC East', '#008E97', '#FC4C02', 4, 4, 0),
+    ('NYJ', 'New York', 'Jets', 'AFC', 'AFC East', '#125740', '#000000', 3, 5, 0),
+    ('NE', 'New England', 'Patriots', 'AFC', 'AFC East', '#002244', '#C60C30', 2, 6, 0),
     # AFC North
-    ('BAL', 'Baltimore', 'Ravens', 'AFC', 'AFC North', '#241773', '#000000'),
-    ('CIN', 'Cincinnati', 'Bengals', 'AFC', 'AFC North', '#FB4F14', '#000000'),
-    ('CLE', 'Cleveland', 'Browns', 'AFC', 'AFC North', '#311D00', '#FF3C00'),
-    ('PIT', 'Pittsburgh', 'Steelers', 'AFC', 'AFC North', '#FFB612', '#101820'),
+    ('BAL', 'Baltimore', 'Ravens', 'AFC', 'AFC North', '#241773', '#000000', 6, 2, 0),
+    ('PIT', 'Pittsburgh', 'Steelers', 'AFC', 'AFC North', '#FFB612', '#101820', 5, 3, 0),
+    ('CIN', 'Cincinnati', 'Bengals', 'AFC', 'AFC North', '#FB4F14', '#000000', 4, 4, 0),
+    ('CLE', 'Cleveland', 'Browns', 'AFC', 'AFC North', '#311D00', '#FF3C00', 2, 6, 0),
     # AFC South
-    ('HOU', 'Houston', 'Texans', 'AFC', 'AFC South', '#03202F', '#A71930'),
-    ('IND', 'Indianapolis', 'Colts', 'AFC', 'AFC South', '#002C5F', '#A2AAAD'),
-    ('JAX', 'Jacksonville', 'Jaguars', 'AFC', 'AFC South', '#006778', '#D7A22A'),
-    ('TEN', 'Tennessee', 'Titans', 'AFC', 'AFC South', '#0C2340', '#4B92DB'),
+    ('HOU', 'Houston', 'Texans', 'AFC', 'AFC South', '#03202F', '#A71930', 6, 2, 0),
+    ('IND', 'Indianapolis', 'Colts', 'AFC', 'AFC South', '#002C5F', '#A2AAAD', 4, 4, 0),
+    ('JAX', 'Jacksonville', 'Jaguars', 'AFC', 'AFC South', '#006778', '#D7A22A', 2, 6, 0),
+    ('TEN', 'Tennessee', 'Titans', 'AFC', 'AFC South', '#0C2340', '#4B92DB', 1, 7, 0),
     # AFC West
-    ('DEN', 'Denver', 'Broncos', 'AFC', 'AFC West', '#FB4F14', '#002244'),
-    ('KC', 'Kansas City', 'Chiefs', 'AFC', 'AFC West', '#E31837', '#FFB81C'),
-    ('LV', 'Las Vegas', 'Raiders', 'AFC', 'AFC West', '#000000', '#A5ACAF'),
-    ('LAC', 'Los Angeles', 'Chargers', 'AFC', 'AFC West', '#0080C6', '#FFC20E'),
+    ('KC', 'Kansas City', 'Chiefs', 'AFC', 'AFC West', '#E31837', '#FFB81C', 7, 0, 0),
+    ('DEN', 'Denver', 'Broncos', 'AFC', 'AFC West', '#FB4F14', '#002244', 5, 3, 0),
+    ('LAC', 'Los Angeles', 'Chargers', 'AFC', 'AFC West', '#0080C6', '#FFC20E', 4, 3, 0),
+    ('LV', 'Las Vegas', 'Raiders', 'AFC', 'AFC West', '#000000', '#A5ACAF', 2, 6, 0),
     # NFC East
-    ('DAL', 'Dallas', 'Cowboys', 'NFC', 'NFC East', '#003594', '#041E42'),
-    ('NYG', 'New York', 'Giants', 'NFC', 'NFC East', '#0B2265', '#A71930'),
-    ('PHI', 'Philadelphia', 'Eagles', 'NFC', 'NFC East', '#004C54', '#A5ACAF'),
-    ('WAS', 'Washington', 'Commanders', 'NFC', 'NFC East', '#5A1414', '#FFB612'),
+    ('PHI', 'Philadelphia', 'Eagles', 'NFC', 'NFC East', '#004C54', '#A5ACAF', 6, 2, 0),
+    ('WAS', 'Washington', 'Commanders', 'NFC', 'NFC East', '#5A1414', '#FFB612', 6, 2, 0),
+    ('DAL', 'Dallas', 'Cowboys', 'NFC', 'NFC East', '#003594', '#041E42', 3, 4, 0),
+    ('NYG', 'New York', 'Giants', 'NFC', 'NFC East', '#0B2265', '#A71930', 2, 6, 0),
     # NFC North
-    ('CHI', 'Chicago', 'Bears', 'NFC', 'NFC North', '#0B162A', '#C83803'),
-    ('DET', 'Detroit', 'Lions', 'NFC', 'NFC North', '#0076B6', '#B0B7BC'),
-    ('GB', 'Green Bay', 'Packers', 'NFC', 'NFC North', '#203731', '#FFB612'),
-    ('MIN', 'Minnesota', 'Vikings', 'NFC', 'NFC North', '#4F2683', '#FFC62F'),
+    ('DET', 'Detroit', 'Lions', 'NFC', 'NFC North', '#0076B6', '#B0B7BC', 6, 1, 0),
+    ('GB', 'Green Bay', 'Packers', 'NFC', 'NFC North', '#203731', '#FFB612', 6, 2, 0),
+    ('MIN', 'Minnesota', 'Vikings', 'NFC', 'NFC North', '#4F2683', '#FFC62F', 5, 2, 0),
+    ('CHI', 'Chicago', 'Bears', 'NFC', 'NFC North', '#0B162A', '#C83803', 4, 3, 0),
     # NFC South
-    ('ATL', 'Atlanta', 'Falcons', 'NFC', 'NFC South', '#A71930', '#000000'),
-    ('CAR', 'Carolina', 'Panthers', 'NFC', 'NFC South', '#0085CA', '#101820'),
-    ('NO', 'New Orleans', 'Saints', 'NFC', 'NFC South', '#D3BC8D', '#101820'),
-    ('TB', 'Tampa Bay', 'Buccaneers', 'NFC', 'NFC South', '#D50A0A', '#0A0A08'),
+    ('ATL', 'Atlanta', 'Falcons', 'NFC', 'NFC South', '#A71930', '#000000', 5, 3, 0),
+    ('TB', 'Tampa Bay', 'Buccaneers', 'NFC', 'NFC South', '#D50A0A', '#0A0A08', 4, 4, 0),
+    ('NO', 'New Orleans', 'Saints', 'NFC', 'NFC South', '#D3BC8D', '#101820', 2, 6, 0),
+    ('CAR', 'Carolina', 'Panthers', 'NFC', 'NFC South', '#0085CA', '#101820', 1, 7, 0),
     # NFC West
-    ('ARI', 'Arizona', 'Cardinals', 'NFC', 'NFC West', '#97233F', '#000000'),
-    ('LAR', 'Los Angeles', 'Rams', 'NFC', 'NFC West', '#003594', '#FFA300'),
-    ('SF', 'San Francisco', '49ers', 'NFC', 'NFC West', '#AA0000', '#B3995D'),
-    ('SEA', 'Seattle', 'Seahawks', 'NFC', 'NFC West', '#002244', '#69BE28'),
+    ('ARI', 'Arizona', 'Cardinals', 'NFC', 'NFC West', '#97233F', '#000000', 4, 4, 0),
+    ('SF', 'San Francisco', '49ers', 'NFC', 'NFC West', '#AA0000', '#B3995D', 4, 4, 0),
+    ('SEA', 'Seattle', 'Seahawks', 'NFC', 'NFC West', '#002244', '#69BE28', 4, 4, 0),
+    ('LAR', 'Los Angeles', 'Rams', 'NFC', 'NFC West', '#003594', '#FFA300', 3, 4, 0),
 ]
 
 COLLEGES_DATA = [
-    ('Colorado', 'CU', 'Buffaloes', 'Big 12', '#CFB87C', '#000000'),
-    ('USC', 'USC', 'Trojans', 'Big Ten', '#990000', '#FFC72C'),
-    ('Boise State', 'BSU', 'Broncos', 'Mountain West', '#0033A0', '#D64309'),
-    ('Penn State', 'PSU', 'Nittany Lions', 'Big Ten', '#041E42', '#FFFFFF'),
-    ('LSU', 'LSU', 'Tigers', 'SEC', '#461D7C', '#FDD023'),
-    ('Ohio State', 'OSU', 'Buckeyes', 'Big Ten', '#BB0000', '#666666'),
-    ('Alabama', 'BAMA', 'Crimson Tide', 'SEC', '#9E1B32', '#FFFFFF'),
-    ('Georgia', 'UGA', 'Bulldogs', 'SEC', '#BA0C2F', '#000000'),
-    ('Texas', 'TEX', 'Longhorns', 'SEC', '#BF5700', '#FFFFFF'),
-    ('Nebraska', 'NEB', 'Cornhuskers', 'Big Ten', '#E41C38', '#FDF2D9'),
-    ('Louisville', 'LOU', 'Cardinals', 'ACC', '#AD0000', '#000000'),
-    ('Texas Tech', 'TTU', 'Red Raiders', 'Big 12', '#CC0000', '#000000'),
-    ('Michigan', 'MICH', 'Wolverines', 'Big Ten', '#00274C', '#FFCB05'),
-    ('Notre Dame', 'ND', 'Fighting Irish', 'Independent', '#0C2340', '#C99700'),
-    ('Oregon', 'ORE', 'Ducks', 'Big Ten', '#154733', '#FEE123'),
+    # (name, abbr, mascot, conf, p_col, s_col, rank, div, wins, losses, conf_wins, conf_losses)
+    ('Texas', 'TEX', 'Longhorns', 'SEC', '#BF5700', '#FFFFFF', 1, 'FBS', 7, 1, 3, 1),
+    ('Ohio State', 'OSU', 'Buckeyes', 'Big Ten', '#BB0000', '#666666', 2, 'FBS', 7, 1, 4, 1),
+    ('Georgia', 'UGA', 'Bulldogs', 'SEC', '#BA0C2F', '#000000', 3, 'FBS', 7, 1, 5, 1),
+    ('Penn State', 'PSU', 'Nittany Lions', 'Big Ten', '#041E42', '#FFFFFF', 4, 'FBS', 7, 1, 4, 1),
+    ('Oregon', 'ORE', 'Ducks', 'Big Ten', '#154733', '#FEE123', 5, 'FBS', 8, 0, 5, 0),
+    ('Tennessee', 'TENN', 'Volunteers', 'SEC', '#FF8200', '#FFFFFF', 6, 'FBS', 7, 1, 4, 1),
+    ('Alabama', 'BAMA', 'Crimson Tide', 'SEC', '#9E1B32', '#FFFFFF', 7, 'FBS', 6, 2, 3, 2),
+    ('Notre Dame', 'ND', 'Fighting Irish', 'Independent', '#0C2340', '#C99700', 8, 'FBS', 7, 1, 0, 0),
+    ('Ole Miss', 'MISS', 'Rebels', 'SEC', '#CE1126', '#14234B', 9, 'FBS', 6, 2, 2, 2),
+    ('LSU', 'LSU', 'Tigers', 'SEC', '#461D7C', '#FDD023', 10, 'FBS', 6, 2, 3, 1),
+    ('Clemson', 'CLEM', 'Tigers', 'ACC', '#F56600', '#522D80', 11, 'FBS', 6, 2, 5, 1),
+    ('Boise State', 'BSU', 'Broncos', 'Mountain West', '#0033A0', '#D64309', 12, 'FBS', 7, 1, 4, 0),
+    ('Michigan', 'MICH', 'Wolverines', 'Big Ten', '#00274C', '#FFCB05', 14, 'FBS', 5, 3, 3, 2),
+    ('Louisville', 'LOU', 'Cardinals', 'ACC', '#AD0000', '#000000', 18, 'FBS', 5, 3, 3, 2),
+    ('Colorado', 'CU', 'Buffaloes', 'Big 12', '#CFB87C', '#000000', 20, 'FBS', 6, 2, 4, 1),
+    ('Texas Tech', 'TTU', 'Red Raiders', 'Big 12', '#CC0000', '#000000', 23, 'FBS', 5, 3, 3, 2),
+    ('Oklahoma', 'OU', 'Sooners', 'SEC', '#841617', '#FDF9D8', 25, 'FBS', 5, 4, 1, 4),
+    ('USC', 'USC', 'Trojans', 'Big Ten', '#990000', '#FFC72C', None, 'FBS', 4, 4, 2, 4),
+    ('Nebraska', 'NEB', 'Cornhuskers', 'Big Ten', '#E41C38', '#FDF2D9', None, 'FBS', 5, 3, 2, 3),
+    ('Florida State', 'FSU', 'Seminoles', 'ACC', '#782F40', '#CEB888', None, 'FBS', 1, 7, 1, 6),
 ]
 
 
@@ -82,7 +90,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self.stdout.write("Seeding NFL teams...")
         teams_map = {}
-        for abbr, city, name, conf, div, p_col, s_col in NFL_TEAMS_DATA:
+        for abbr, city, name, conf, div, p_col, s_col, wins, losses, ties in NFL_TEAMS_DATA:
             team, _ = NFLTeam.objects.update_or_create(
                 abbreviation=abbr,
                 defaults={
@@ -92,13 +100,16 @@ class Command(BaseCommand):
                     'division': div,
                     'primary_color': p_col,
                     'secondary_color': s_col,
+                    'wins': wins,
+                    'losses': losses,
+                    'ties': ties,
                 }
             )
             teams_map[abbr] = team
 
         self.stdout.write("Seeding Colleges...")
         colleges_map = {}
-        for name, abbr, mascot, conf, p_col, s_col in COLLEGES_DATA:
+        for name, abbr, mascot, conf, p_col, s_col, rank, div, wins, losses, conf_wins, conf_losses in COLLEGES_DATA:
             college, _ = College.objects.update_or_create(
                 name=name,
                 defaults={
@@ -107,6 +118,12 @@ class Command(BaseCommand):
                     'conference': conf,
                     'primary_color': p_col,
                     'secondary_color': s_col,
+                    'rank': rank,
+                    'division': div,
+                    'wins': wins,
+                    'losses': losses,
+                    'conference_wins': conf_wins,
+                    'conference_losses': conf_losses,
                 }
             )
             colleges_map[name] = college
@@ -972,4 +989,126 @@ class Command(BaseCommand):
             longest_rush=44
         )
 
-        self.stdout.write(self.style.SUCCESS("Successfully seeded 13 NFL players, free agents & 2027 prospects with stats!"))
+        # ---------------------------------------------------------
+        # Seed NFL Games (Marquee Upcoming, Regular & Playoff Games)
+        # ---------------------------------------------------------
+        self.stdout.write("Seeding NFL games...")
+        NFLGame.objects.all().delete()
+        nfl_games = [
+            # Active In-Progress Game (Thursday Night Football Oct 29, 2026)
+            NFLGame(away_team=teams_map['TB'], home_team=teams_map['ATL'], season=2026, week=8, season_type=NFLSeasonType.REGULAR, game_date=datetime.date(2026, 10, 29), game_time='Thu 8:15 PM', date_time=datetime.datetime(2026, 10, 29, 20, 15), status=GameStatus.IN_PROGRESS, stadium='Mercedes-Benz Stadium', tv_network='Prime Video', overview='Thursday Night Football: NFC South shootout in Atlanta (Live 3Q 8:45)', is_marquee=False, home_score=21, away_score=17),
+            # Upcoming Regular Season Games (Week 8)
+            NFLGame(away_team=teams_map['CHI'], home_team=teams_map['GB'], season=2026, week=8, season_type=NFLSeasonType.REGULAR, game_date=datetime.date(2026, 11, 1), game_time='Sun 1:00 PM', date_time=datetime.datetime(2026, 11, 1, 13, 0), status=GameStatus.SCHEDULED, stadium='Lambeau Field', tv_network='FOX', overview='Historic Rivalry • Caleb Williams on road at Lambeau', is_marquee=True),
+            NFLGame(away_team=teams_map['DET'], home_team=teams_map['MIN'], season=2026, week=8, season_type=NFLSeasonType.REGULAR, game_date=datetime.date(2026, 11, 1), game_time='Sun 1:00 PM', date_time=datetime.datetime(2026, 11, 1, 13, 0), status=GameStatus.SCHEDULED, stadium='U.S. Bank Stadium', tv_network='FOX', overview='NFC North Title Race • Justin Jefferson target share', is_marquee=False),
+            NFLGame(away_team=teams_map['BUF'], home_team=teams_map['MIA'], season=2026, week=8, season_type=NFLSeasonType.REGULAR, game_date=datetime.date(2026, 11, 1), game_time='Sun 4:05 PM', date_time=datetime.datetime(2026, 11, 1, 16, 5), status=GameStatus.SCHEDULED, stadium='Hard Rock Stadium', tv_network='CBS', overview='AFC East Battle • Josh Allen aerial attack in Miami', is_marquee=False),
+            NFLGame(away_team=teams_map['DAL'], home_team=teams_map['PHI'], season=2026, week=8, season_type=NFLSeasonType.REGULAR, game_date=datetime.date(2026, 11, 1), game_time='Sun 4:25 PM', date_time=datetime.datetime(2026, 11, 1, 16, 25), status=GameStatus.SCHEDULED, stadium='Lincoln Financial Field', tv_network='FOX', overview='NFC East Rivalry • Micah Parsons pass rush vs Eagles OL', is_marquee=True),
+            NFLGame(away_team=teams_map['SF'], home_team=teams_map['LAR'], season=2026, week=8, season_type=NFLSeasonType.REGULAR, game_date=datetime.date(2026, 11, 1), game_time='Sun 4:25 PM', date_time=datetime.datetime(2026, 11, 1, 16, 25), status=GameStatus.SCHEDULED, stadium='SoFi Stadium', tv_network='FOX', overview='NFC West Heavyweight • Playoff positioning clash', is_marquee=False),
+            NFLGame(away_team=teams_map['BAL'], home_team=teams_map['KC'], season=2026, week=8, season_type=NFLSeasonType.REGULAR, game_date=datetime.date(2026, 11, 1), game_time='Sun 8:20 PM', date_time=datetime.datetime(2026, 11, 1, 20, 20), status=GameStatus.SCHEDULED, stadium='GEHA Field at Arrowhead Stadium', tv_network='NBC', overview='MVP Showdown: Lamar Jackson vs. Patrick Mahomes', is_marquee=True),
+            NFLGame(away_team=teams_map['CIN'], home_team=teams_map['PIT'], season=2026, week=8, season_type=NFLSeasonType.REGULAR, game_date=datetime.date(2026, 11, 2), game_time='Mon 8:15 PM', date_time=datetime.datetime(2026, 11, 2, 20, 15), status=GameStatus.SCHEDULED, stadium='Acrisure Stadium', tv_network='ESPN', overview='AFC North Slugfest • Chase vs Porter Jr coverage battle', is_marquee=False),
+            # Completed Regular Season Games (Week 7) with Full Team Stats
+            NFLGame(away_team=teams_map['KC'], home_team=teams_map['SF'], season=2026, week=7, season_type=NFLSeasonType.REGULAR, game_date=datetime.date(2026, 10, 25), game_time='Sun 4:25 PM', date_time=datetime.datetime(2026, 10, 25, 16, 25), status=GameStatus.FINAL, stadium="Levi's Stadium", tv_network='FOX', overview='Super Bowl rematch: Chiefs pull away in second half', is_marquee=False, home_score=18, away_score=28, home_passing_yards=215, away_passing_yards=275, home_rushing_yards=85, away_rushing_yards=130, home_total_yards=300, away_total_yards=405, home_turnovers=3, away_turnovers=1, home_first_downs=17, away_first_downs=24, home_possession_time='26:15', away_possession_time='33:45'),
+            NFLGame(away_team=teams_map['BAL'], home_team=teams_map['DAL'], season=2026, week=7, season_type=NFLSeasonType.REGULAR, game_date=datetime.date(2026, 10, 25), game_time='Sun 1:00 PM', date_time=datetime.datetime(2026, 10, 25, 13, 0), status=GameStatus.FINAL, stadium='AT&T Stadium', tv_network='FOX', overview='Ravens ground-and-pound controls clock in Dallas', is_marquee=False, home_score=24, away_score=31, home_passing_yards=360, away_passing_yards=240, home_rushing_yards=75, away_rushing_yards=265, home_total_yards=435, away_total_yards=505, home_turnovers=1, away_turnovers=0, home_first_downs=23, away_first_downs=26, home_possession_time='27:40', away_possession_time='32:20'),
+            # Sample Playoff Game: Divisional & Super Bowl
+            NFLGame(away_team=teams_map['GB'], home_team=teams_map['SF'], season=2025, week=20, season_type=NFLSeasonType.DIVISIONAL, game_date=datetime.date(2025, 1, 18), game_time='Sat 8:15 PM', date_time=datetime.datetime(2025, 1, 18, 20, 15), status=GameStatus.FINAL, stadium="Levi's Stadium", tv_network='FOX', overview='NFC Divisional Playoff: 49ers rally past Packers in fourth quarter', is_marquee=False, home_score=24, away_score=21, home_passing_yards=252, away_passing_yards=194, home_rushing_yards=111, away_rushing_yards=136, home_total_yards=363, away_total_yards=330, home_turnovers=0, away_turnovers=2, home_first_downs=21, away_first_downs=19, home_possession_time='30:45', away_possession_time='29:15'),
+            NFLGame(away_team=teams_map['SF'], home_team=teams_map['KC'], season=2025, week=22, season_type=NFLSeasonType.SUPER_BOWL, game_date=datetime.date(2025, 2, 9), game_time='Sun 6:30 PM', date_time=datetime.datetime(2025, 2, 9, 18, 30), status=GameStatus.FINAL, stadium='Allegiant Stadium', tv_network='CBS', overview='Super Bowl LVIII: Mahomes leads walk-off overtime touchdown drive', is_marquee=False, home_score=25, away_score=22, home_passing_yards=333, away_passing_yards=255, home_rushing_yards=130, away_rushing_yards=110, home_total_yards=463, away_total_yards=365, home_turnovers=1, away_turnovers=2, home_first_downs=24, away_first_downs=19, home_possession_time='40:27', away_possession_time='34:11'),
+            # Past Season Games (2024 Season Kickoff)
+            NFLGame(away_team=teams_map['BAL'], home_team=teams_map['KC'], season=2024, week=1, season_type=NFLSeasonType.REGULAR, game_date=datetime.date(2024, 9, 5), game_time='Thu 8:20 PM', date_time=datetime.datetime(2024, 9, 5, 20, 20), status=GameStatus.FINAL, stadium='GEHA Field at Arrowhead Stadium', tv_network='NBC', overview='2024 Season Opener: Chiefs hold off Ravens as toe-boundary review upholds final play', is_marquee=False, home_score=27, away_score=20, home_passing_yards=291, away_passing_yards=273, home_rushing_yards=72, away_rushing_yards=185, home_total_yards=353, away_total_yards=452, home_turnovers=1, away_turnovers=1, home_first_downs=17, away_first_downs=25, home_possession_time='26:24', away_possession_time='33:36'),
+        ]
+        NFLGame.objects.bulk_create(nfl_games)
+
+        # ---------------------------------------------------------
+        # Seed College Games (Marquee Upcoming & Completed with Stats)
+        # ---------------------------------------------------------
+        self.stdout.write("Seeding College games...")
+        CollegeGame.objects.all().delete()
+        college_games = [
+            # Active In-Progress Game (Thursday Night Football Oct 29, 2026)
+            CollegeGame(away_team=colleges_map['Colorado'], home_team=colleges_map['Texas Tech'], season=2026, week=9, season_type=CollegeSeasonType.REGULAR, game_date=datetime.date(2026, 10, 29), game_time='Thu 7:30 PM', date_time=datetime.datetime(2026, 10, 29, 19, 30), status=GameStatus.IN_PROGRESS, away_rank=20, home_rank=23, stadium='Jones AT&T Stadium', tv_network='ESPN', overview='Thursday Night Big 12 Battle: Travis Hunter two-way showcase in Lubbock (Live 2Q 4:12)', is_marquee=False, home_score=14, away_score=17),
+            # Upcoming Regular Season Games (Week 9)
+            CollegeGame(away_team=colleges_map['Ohio State'], home_team=colleges_map['Penn State'], season=2026, week=9, season_type=CollegeSeasonType.REGULAR, game_date=datetime.date(2026, 10, 31), game_time='Sat 12:00 PM', date_time=datetime.datetime(2026, 10, 31, 12, 0), status=GameStatus.SCHEDULED, stadium='Beaver Stadium', tv_network='FOX', away_rank=2, home_rank=5, overview='Jeremiah Smith (#1 WR) vs. elite Big Ten secondary in top-5 clash', is_marquee=True),
+            CollegeGame(away_team=colleges_map['Texas'], home_team=colleges_map['Georgia'], season=2026, week=9, season_type=CollegeSeasonType.REGULAR, game_date=datetime.date(2026, 10, 31), game_time='Sat 3:30 PM', date_time=datetime.datetime(2026, 10, 31, 15, 30), status=GameStatus.SCHEDULED, stadium='Sanford Stadium', tv_network='CBS', away_rank=1, home_rank=4, overview='Colin Simmons (#1 EDGE) SEC trench showcase between title favorites', is_marquee=True),
+            CollegeGame(away_team=colleges_map['Nebraska'], home_team=colleges_map['Michigan'], season=2026, week=9, season_type=CollegeSeasonType.REGULAR, game_date=datetime.date(2026, 10, 31), game_time='Sat 3:30 PM', date_time=datetime.datetime(2026, 10, 31, 15, 30), status=GameStatus.SCHEDULED, stadium='Michigan Stadium', tv_network='CBS', away_rank=None, home_rank=14, overview='Dylan Raiola (QB) road test against aggressive Wolverines defensive front', is_marquee=False),
+            CollegeGame(away_team=colleges_map['Tennessee'], home_team=colleges_map['Ole Miss'], season=2026, week=9, season_type=CollegeSeasonType.REGULAR, game_date=datetime.date(2026, 10, 31), game_time='Sat 3:30 PM', date_time=datetime.datetime(2026, 10, 31, 15, 30), status=GameStatus.SCHEDULED, stadium='Vaught-Hemingway Stadium', tv_network='ESPN', away_rank=6, home_rank=9, overview='SEC Explosive Matchup • Downfield vertical pass schemes & secondary depth', is_marquee=False),
+            CollegeGame(away_team=colleges_map['Clemson'], home_team=colleges_map['Florida State'], season=2026, week=9, season_type=CollegeSeasonType.REGULAR, game_date=datetime.date(2026, 10, 31), game_time='Sat 7:00 PM', date_time=datetime.datetime(2026, 10, 31, 19, 0), status=GameStatus.SCHEDULED, stadium='Doak Campbell Stadium', tv_network='ABC', away_rank=7, home_rank=15, overview='ACC Championship Battle • Defensive speed vs perimeter playmakers', is_marquee=False),
+            CollegeGame(away_team=colleges_map['Alabama'], home_team=colleges_map['LSU'], season=2026, week=9, season_type=CollegeSeasonType.REGULAR, game_date=datetime.date(2026, 10, 31), game_time='Sat 7:30 PM', date_time=datetime.datetime(2026, 10, 31, 19, 30), status=GameStatus.SCHEDULED, stadium='Tiger Stadium', tv_network='ESPN', away_rank=8, home_rank=12, overview='Ryan Williams (WR) deep-threat battle in Death Valley under the lights', is_marquee=True),
+            CollegeGame(away_team=colleges_map['Notre Dame'], home_team=colleges_map['USC'], season=2026, week=9, season_type=CollegeSeasonType.REGULAR, game_date=datetime.date(2026, 10, 31), game_time='Sat 8:00 PM', date_time=datetime.datetime(2026, 10, 31, 20, 0), status=GameStatus.SCHEDULED, stadium='Los Angeles Memorial Coliseum', tv_network='NBC', away_rank=None, home_rank=10, overview='Historic Intersection • Cross-country prospect showcase in Los Angeles', is_marquee=False),
+            # Completed Regular Season Games (Week 8) with Full Team Stats
+            CollegeGame(away_team=colleges_map['Oregon'], home_team=colleges_map['Ohio State'], season=2026, week=8, season_type=CollegeSeasonType.REGULAR, game_date=datetime.date(2026, 10, 24), game_time='Sat 7:30 PM', date_time=datetime.datetime(2026, 10, 24, 19, 30), status=GameStatus.FINAL, stadium='Ohio Stadium', tv_network='NBC', away_rank=3, home_rank=2, overview='Instant classic: Oregon edges Ohio State 32-31 (Jeremiah Smith 100+ yds)', is_marquee=False, home_score=31, away_score=32, home_passing_yards=326, away_passing_yards=341, home_rushing_yards=141, away_rushing_yards=155, home_total_yards=467, away_total_yards=496, home_turnovers=1, away_turnovers=0, home_first_downs=24, away_first_downs=25, home_possession_time='29:45', away_possession_time='30:15'),
+            CollegeGame(away_team=colleges_map['Texas'], home_team=colleges_map['Oklahoma'], season=2026, week=8, season_type=CollegeSeasonType.REGULAR, game_date=datetime.date(2026, 10, 24), game_time='Sat 3:30 PM', date_time=datetime.datetime(2026, 10, 24, 15, 30), status=GameStatus.FINAL, stadium='Cotton Bowl', tv_network='ABC', away_rank=1, home_rank=18, overview='Red River Rivalry: Longhorns dominate Sooners 34-3 (Colin Simmons 2 sacks)', is_marquee=False, home_score=3, away_score=34, home_passing_yards=148, away_passing_yards=295, home_rushing_yards=89, away_rushing_yards=177, home_total_yards=237, away_total_yards=472, home_turnovers=2, away_turnovers=1, home_first_downs=13, away_first_downs=26, home_possession_time='24:10', away_possession_time='35:50'),
+            # Sample Playoff Game: CFP National Championship
+            CollegeGame(away_team=colleges_map['Alabama'], home_team=colleges_map['Georgia'], season=2025, week=16, season_type=CollegeSeasonType.NATIONAL_CHAMP, game_date=datetime.date(2025, 1, 20), game_time='Mon 7:30 PM', date_time=datetime.datetime(2025, 1, 20, 19, 30), status=GameStatus.FINAL, stadium='Mercedes-Benz Stadium', tv_network='ESPN', away_rank=4, home_rank=1, overview='CFP National Championship Game: Georgia holds off Alabama in fourth quarter', is_marquee=False, home_score=33, away_score=27, home_passing_yards=285, away_passing_yards=262, home_rushing_yards=145, away_rushing_yards=115, home_total_yards=430, away_total_yards=377, home_turnovers=0, away_turnovers=2, home_first_downs=23, away_first_downs=20, home_possession_time='32:10', away_possession_time='27:50'),
+            # Past Season Game (2024 CFP Semifinal / Rose Bowl)
+            CollegeGame(away_team=colleges_map['Michigan'], home_team=colleges_map['Alabama'], season=2024, week=15, season_type=CollegeSeasonType.CFP_SEMI, game_date=datetime.date(2024, 1, 1), game_time='Mon 5:00 PM', date_time=datetime.datetime(2024, 1, 1, 17, 0), status=GameStatus.FINAL, stadium='Rose Bowl', tv_network='ESPN', away_rank=1, home_rank=4, overview='2024 Rose Bowl (CFP Semifinal): Michigan outlasts Alabama in overtime thriller', is_marquee=False, home_score=20, away_score=27, home_passing_yards=116, away_passing_yards=214, home_rushing_yards=172, away_rushing_yards=130, home_total_yards=288, away_total_yards=344, home_turnovers=1, away_turnovers=1, home_first_downs=17, away_first_downs=19, home_possession_time='28:41', away_possession_time='31:19'),
+        ]
+        CollegeGame.objects.bulk_create(college_games)
+
+        # ---------------------------------------------------------
+        # Seed Articles (Deep Dives, Visualizations & Film Studies)
+        # ---------------------------------------------------------
+        self.stdout.write("Seeding articles & analytical deep dives...")
+        Article.objects.all().delete()
+        articles = [
+            Article(
+                title="Inside Andy Reid's 2026 Passing Offense: How Patrick Mahomes Manipulates Two-High Shells",
+                slug='mahomes-chiefs-2026-passing-offense-film-study',
+                category='Chiefs Film Room & Scheme Analysis',
+                badge_color='red',
+                published_date=datetime.date(2026, 10, 29),
+                read_time='6 min read',
+                summary="A deep dive into Kansas City's red-zone spacing, Patrick Mahomes' pre-snap diagnostics, and how the Chiefs generate explosive play efficiency against split-safety coverages in 2026.",
+                content="Detailed film study breaking down mesh concepts, backside digs, and Mahomes' pocket mobility navigating interior pressure against AFC West opponents.",
+                graphic_type='Interactive Quarterback Pass Location & EPA by Coverage Scatter Plot',
+                call_to_action='Read Chiefs Film Study →',
+                nfl_team=teams_map.get('KC'),
+                college=None,
+                player=p12 # Patrick Mahomes
+            ),
+            Article(
+                title='2027 WR Separation vs. Contested Catch Rate',
+                slug='2027-wr-separation-contested-catch-rate',
+                category='Interactive D3 Chart',
+                badge_color='emerald',
+                published_date=datetime.date(2026, 10, 28),
+                read_time='5 min read',
+                summary='An interactive scatter plot tracking Jeremiah Smith and Ryan Williams across true separation yards, route depth, and third-down target efficiency against Power 4 coverage schemes.',
+                content='Analyzing true separation rate against press-man vs off-zone coverage across 12 games of collegiate charting data.',
+                graphic_type='Interactive Scatter Plot Graphic Placeholder',
+                call_to_action='Explore Chart →',
+                nfl_team=None,
+                college=colleges_map.get('Ohio State'),
+                player=p1 # Jeremiah Smith
+            ),
+            Article(
+                title='The 2027 Salary Cap Cliff: Which Contenders Face Dead Money Traps?',
+                slug='2027-salary-cap-cliff-dead-money-traps',
+                category='Cap Simulation Model',
+                badge_color='purple',
+                published_date=datetime.date(2026, 10, 26),
+                read_time='8 min read',
+                summary='Visualizing void year rollovers, restructure penalties, and franchise tag projections for Dallas, Kansas City, and Baltimore ahead of the upcoming free agency market.',
+                content='Comprehensive multi-team financial modeling of top salary cap obligations, restructure levers, and dead cap acceleration.',
+                graphic_type='Stacked Bar Chart of Cap Obligations & Dead Money',
+                call_to_action='Read Analysis →',
+                nfl_team=teams_map.get('KC'),
+                college=None,
+                player=None
+            ),
+            Article(
+                title='Bend & Burst: Comparing Colin Simmons to Micah Parsons at Age 20',
+                slug='simmons-parsons-athletic-testing-comparison',
+                category='Athletic Testing Breakdown',
+                badge_color='blue',
+                published_date=datetime.date(2026, 10, 24),
+                read_time='4 min read',
+                summary='A deep-dive radar chart comparing 10-yard splits, 3-cone flexibility, and Relative Athletic Score (RAS) projections between Texas edge phenom Colin Simmons and NFL All-Pro Micah Parsons.',
+                content='Testing comparisons across explosive burst, bend through the arc, and pass-rush win rate at 20 years old.',
+                graphic_type='Radar Chart Comparison: 9.55 vs 9.88 RAS',
+                call_to_action='View Radar Chart →',
+                nfl_team=teams_map.get('DAL'),
+                college=colleges_map.get('Texas'),
+                player=p4 # Colin Simmons
+            ),
+        ]
+        Article.objects.bulk_create(articles)
+
+        self.stdout.write(self.style.SUCCESS("Successfully seeded 13 players, 18 NFL/College games, 4 articles & team stats!"))

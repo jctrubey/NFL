@@ -1,6 +1,7 @@
 from rest_framework import viewsets, filters
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from django.db.models import Q
 from .models import (
     Player,
     PlayerType,
@@ -83,6 +84,16 @@ class PlayerViewSet(viewsets.ModelViewSet):
             qs = qs.filter(draft_year=draft_year)
         if team:
             qs = qs.filter(nfl_team__abbreviation__iexact=team)
+
+        college = self.request.query_params.get('college')
+        if college:
+            if college.isdigit():
+                qs = qs.filter(college_id=college)
+            else:
+                qs = qs.filter(
+                    Q(college__name__icontains=college) |
+                    Q(college__abbreviation__iexact=college)
+                )
 
         return qs
 
